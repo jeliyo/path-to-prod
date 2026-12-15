@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# gh shim: every gh call from the agent session runs as the agent bot.
+set -euo pipefail
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REAL=""
+IFS=':' read -ra parts <<< "$PATH"
+for p in "${parts[@]}"; do
+  [[ "$(cd "$p" 2>/dev/null && pwd)" == "$SELF_DIR" ]] && continue
+  if [[ -x "$p/gh" ]]; then REAL="$p/gh"; break; fi
+done
+[[ -n "$REAL" ]] || { echo "real gh not found on PATH" >&2; exit 127; }
+GH_TOKEN="$("$SELF_DIR/mint-token")"
+export GH_TOKEN
+exec "$REAL" "$@"
