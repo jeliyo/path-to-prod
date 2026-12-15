@@ -29,6 +29,7 @@ function page(requests) {
 <div class="env">Environment: ${APP_ENV} &middot; data: ${usingDb() ? "private Postgres" : "sample"}</div>
 <main>
   <h1>Team requests</h1>
+  <p>Requests the team is working on this month.</p>
   <table>
     <thead><tr><th>#</th><th>Request</th><th>Owner</th><th>Status</th></tr></thead>
     <tbody>${rows}</tbody>
