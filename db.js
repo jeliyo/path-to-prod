@@ -2,6 +2,7 @@
 const SAMPLE = [
   { id: 1, title: "Add sign-up form for spring event", owner: "Ops", status: "Open" },
   { id: 2, title: "Export volunteer list to CSV", owner: "Programs", status: "In review" },
+  { id: 3, title: "Events for January", owner: "Marketing", status: "Open" },
 ];
 
 let pool = null;
@@ -25,13 +26,17 @@ async function migrate() {
     owner TEXT NOT NULL,
     status TEXT NOT NULL
   )`);
-  const { rows } = await pool.query("SELECT count(*)::int AS n FROM requests");
-  if (rows[0].n === 0) {
-    for (const r of SAMPLE) {
-      await pool.query("INSERT INTO requests (title, owner, status) VALUES ($1, $2, $3)", [r.title, r.owner, r.status]);
-    }
-    console.log(`seeded ${SAMPLE.length} rows`);
+  // Add any sample row the table doesn't have yet (matched by title), so new rows
+  // reach databases that were seeded earlier. Existing rows are left untouched.
+  let added = 0;
+  for (const r of SAMPLE) {
+    const { rowCount } = await pool.query(
+      "INSERT INTO requests (title, owner, status) SELECT $1, $2, $3 WHERE NOT EXISTS (SELECT 1 FROM requests WHERE title = $1)",
+      [r.title, r.owner, r.status]
+    );
+    added += rowCount;
   }
+  console.log(`seeded ${added} new rows`);
   await pool.end();
 }
 
