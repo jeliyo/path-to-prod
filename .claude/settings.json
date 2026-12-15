@@ -1,7 +1,4 @@
 {
-  "env": {
-    "PATH": "/Users/jnovak/Sandbox/customer-demos/path-to-prod/demo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-  },
   "enabledPlugins": {
     "render@claude-plugins-official": false
   }
