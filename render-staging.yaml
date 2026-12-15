@@ -1,0 +1,23 @@
+# Staging Blueprint. Synced from the `staging` branch in the staging workspace.
+# The agent's scoped API key exists only in that workspace.
+projects:
+  - name: Path to Prod
+    environments:
+      - name: Staging
+        networking:
+          isolation: enabled # Render on Render: no cross-environment private traffic
+        services:
+          - type: web
+            name: path-to-prod-web
+            runtime: node
+            region: ohio
+            plan: 0.5c-512mb
+            autoDeployTrigger: commit # Every agent push to staging deploys
+            buildCommand: npm install
+            startCommand: npm start
+            healthCheckPath: /healthz
+            envVars:
+              - key: NODE_VERSION # Render on Render: pinned runtime
+                value: "24"
+              - key: APP_ENV
+                value: staging

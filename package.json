@@ -1,0 +1,12 @@
+{
+  "name": "path-to-prod",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hello-world internal app for a governed path to prod: agent pushes to staging, PR with required review, protected prod.",
+  "main": "server.js",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

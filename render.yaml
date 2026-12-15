@@ -1,0 +1,24 @@
+# Production Blueprint. Synced from the `main` branch in the prod workspace.
+# Fields checked against https://render.com/docs/blueprint-spec (2026-12-15).
+# No previews block: PRs into main never spin up resources in the prod workspace.
+projects:
+  - name: Path to Prod
+    environments:
+      - name: Production
+        networking:
+          isolation: enabled # Render on Render: no cross-environment private traffic
+        services:
+          - type: web
+            name: path-to-prod-web
+            runtime: node
+            region: ohio
+            plan: 0.5c-512mb
+            autoDeployTrigger: checksPass # Deploy only after GitHub CI passes on main
+            buildCommand: npm install
+            startCommand: npm start
+            healthCheckPath: /healthz # Zero-downtime: new instance must pass before traffic moves
+            envVars:
+              - key: NODE_VERSION # Render on Render: pinned runtime
+                value: "24"
+              - key: APP_ENV
+                value: production
