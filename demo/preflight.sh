@@ -13,5 +13,5 @@ check "prod /healthz 200"    "[[ \$(curl -s -o /dev/null -w '%{http_code}' --max
 if demo/bin/mint-token >/dev/null 2>&1; then echo "PASS  token ok"; else echo "FAIL  token"; fail=1; fi
 check "no open PRs" "[[ \$(demo/bin/gh pr list --repo jeliyo/path-to-prod --state open --json number --jq length) == 0 ]]"
 git fetch -q origin 2>/dev/null
-check "staging == main" "[[ \$(git rev-parse origin/staging) == \$(git rev-parse origin/main) ]]"
+check "only main branch on origin" "[[ \$(git ls-remote --heads origin | wc -l | tr -d ' ') == 1 ]]"
 exit $fail

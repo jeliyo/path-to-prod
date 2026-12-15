@@ -1,5 +1,11 @@
-# Staging Blueprint. Synced from the `staging` branch in the staging workspace.
-# The agent's scoped API key exists only in that workspace.
+# Staging Blueprint. Also synced from `main`, but in the staging workspace.
+# Every PR into main gets its own preview (web + database) here, so the person
+# making the change iterates on a live copy. The prod workspace has previews off.
+# The agent's scoped API key exists only in this workspace.
+previews:
+  generation: automatic
+  expireAfterDays: 1 # Tear down idle previews after 1 day without pushes
+
 projects:
   - name: Path to Prod
     environments:
@@ -12,12 +18,30 @@ projects:
             runtime: node
             region: ohio
             plan: 0.5c-512mb
-            autoDeployTrigger: commit # Every agent push to staging deploys
-            buildCommand: npm install
+            autoDeployTrigger: commit # Tracks main: last approved version
+            buildCommand: npm ci
+            preDeployCommand: npm run migrate
             startCommand: npm start
             healthCheckPath: /healthz
+            previews:
+              plan: 0.5c-512mb
             envVars:
               - key: NODE_VERSION # Render on Render: pinned runtime
                 value: "24"
               - key: APP_ENV
                 value: staging
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: path-to-prod-db
+                  property: connectionString
+        databases:
+          - name: path-to-prod-db
+            databaseName: requests
+            user: requests
+            region: ohio
+            postgresMajorVersion: "18"
+            plan: 0.1c-256mb
+            diskSizeGB: 1
+            previewPlan: 0.1c-256mb
+            previewDiskSizeGB: 1
+            ipAllowList: [] # No public endpoint: private network only

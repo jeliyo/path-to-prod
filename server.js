@@ -4,13 +4,9 @@ const http = require("node:http");
 const APP_ENV = process.env.APP_ENV || "local";
 const PORT = process.env.PORT || 3000;
 
-// Two sample rows. Keep counts small (MVP demo).
-const requests = [
-  { id: 1, title: "Add sign-up form for spring event", owner: "Ops", status: "Open" },
-  { id: 2, title: "Export volunteer list to CSV", owner: "Programs", status: "In review" },
-];
+const { listRequests, usingDb } = require("./db");
 
-function page() {
+function page(requests) {
   const rows = requests
     .map((r) => `<tr><td>${r.id}</td><td>${r.title}</td><td>${r.owner}</td><td>${r.status}</td></tr>`)
     .join("");
@@ -30,7 +26,7 @@ function page() {
 </style>
 </head>
 <body>
-<div class="env">Environment: ${APP_ENV}</div>
+<div class="env">Environment: ${APP_ENV} &middot; data: ${usingDb() ? "private Postgres" : "sample"}</div>
 <main>
   <h1>Team requests</h1>
   <table>
@@ -42,21 +38,28 @@ function page() {
 </html>`;
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.url === "/healthz") {
     res.writeHead(200, { "content-type": "text/plain" });
     return res.end("ok");
   }
-  if (req.url === "/api/requests") {
-    res.writeHead(200, { "content-type": "application/json" });
-    return res.end(JSON.stringify(requests));
+  try {
+    const requests = await listRequests();
+    if (req.url === "/api/requests") {
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(requests));
+    }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(page(requests));
+  } catch (e) {
+    console.error(e);
+    res.writeHead(500, { "content-type": "text/plain" });
+    res.end("database error");
   }
-  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  res.end(page());
 });
 
 if (require.main === module) {
   server.listen(PORT, () => console.log(`listening on ${PORT} (${APP_ENV})`));
 }
 
-module.exports = { server, requests };
+module.exports = { server };

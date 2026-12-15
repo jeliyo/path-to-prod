@@ -1,6 +1,6 @@
-# Production Blueprint. Synced from the `main` branch in the prod workspace.
+# Production Blueprint. Synced from `main` in the prod workspace.
 # Fields checked against https://render.com/docs/blueprint-spec (2026-12-15).
-# No previews block: PRs into main never spin up resources in the prod workspace.
+# No previews block: PRs never spin up resources in the prod workspace.
 projects:
   - name: Path to Prod
     environments:
@@ -14,7 +14,8 @@ projects:
             region: ohio
             plan: 0.5c-512mb
             autoDeployTrigger: checksPass # Deploy only after GitHub CI passes on main
-            buildCommand: npm install
+            buildCommand: npm ci
+            preDeployCommand: npm run migrate # Create table and seed if empty, every deploy
             startCommand: npm start
             healthCheckPath: /healthz # Zero-downtime: new instance must pass before traffic moves
             envVars:
@@ -22,3 +23,16 @@ projects:
                 value: "24"
               - key: APP_ENV
                 value: production
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: path-to-prod-db
+                  property: connectionString # Internal URL, private network
+        databases:
+          - name: path-to-prod-db
+            databaseName: requests
+            user: requests
+            region: ohio
+            postgresMajorVersion: "18"
+            plan: 0.1c-256mb
+            diskSizeGB: 1
+            ipAllowList: [] # No public endpoint: private network only
